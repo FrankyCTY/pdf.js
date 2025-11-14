@@ -37,6 +37,7 @@ import {
   calcRound,
   DEFAULT_SCALE,
   floorToDivide,
+  maxCanvasSize,
   RenderingStates,
   TextLayerMode,
 } from "./ui_utils.js";
@@ -90,17 +91,17 @@ const DEFAULT_LAYER_PROPERTIES =
   typeof PDFJSDev === "undefined" || !PDFJSDev.test("COMPONENTS")
     ? null
     : {
-        annotationEditorUIManager: null,
-        annotationStorage: null,
-        downloadManager: null,
-        enableScripting: false,
-        fieldObjectsPromise: null,
-        findController: null,
-        hasJSActionsPromise: null,
-        get linkService() {
-          return new SimpleLinkService();
-        },
-      };
+      annotationEditorUIManager: null,
+      annotationStorage: null,
+      downloadManager: null,
+      enableScripting: false,
+      fieldObjectsPromise: null,
+      findController: null,
+      hasJSActionsPromise: null,
+      get linkService() {
+        return new SimpleLinkService();
+      },
+    };
 
 const LAYERS_ORDER = new Map([
   ["canvasWrapper", 0],
@@ -1044,15 +1045,23 @@ class PDFPageView {
     });
     const outputScale = (this.outputScale = new OutputScale());
 
+    console.log("===============================> ", this.maxCanvasPixels, maxCanvasSize())
+
     if (
       (typeof PDFJSDev === "undefined" || PDFJSDev.test("GENERIC")) &&
       this.maxCanvasPixels === 0
     ) {
       const invScale = 1 / this.scale;
-      // Use a scale that makes the canvas have the originally intended size
-      // of the page.
       outputScale.sx *= invScale;
       outputScale.sy *= invScale;
+      // CUSTOM CANVAS LIMIT
+      const maxCanvasPixels = maxCanvasSize();
+      const pixelsInViewport = width * height;
+      const maxScale = Math.sqrt(maxCanvasPixels / pixelsInViewport);
+      if (outputScale.sx > maxScale || outputScale.sy > maxScale) {
+        outputScale.sx = maxScale;
+        outputScale.sy = maxScale;
+      }
       this.#hasRestrictedScaling = true;
     } else if (this.maxCanvasPixels > 0) {
       const pixelsInViewport = width * height;
