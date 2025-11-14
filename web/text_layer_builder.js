@@ -33,9 +33,18 @@ import { removeNullCharacters } from "./ui_utils.js";
  */
 
 /**
- * The text layer builder provides text selection functionality for the PDF.
- * It does this by creating overlay divs over the PDF's text. These divs
- * contain text that matches the PDF text they are overlaying.
+ * LLM: Builder class for creating and managing the text layer overlay.
+ *
+ * Purpose: Provides text selection functionality by creating HTML overlays that match PDF text content.
+ *
+ * Caveats & Side Effects:
+ * - Creates and manages DOM elements
+ * - Handles text selection and highlighting
+ * - Coordinates with accessibility features
+ * - Manages text layer lifecycle
+ *
+ * Role in Scope: Acts as the main interface for text layer functionality,
+ * coordinating between PDF content and interactive text features.
  */
 class TextLayerBuilder {
   #enablePermissions = false;
@@ -50,6 +59,18 @@ class TextLayerBuilder {
 
   static #selectionChangeAbortController = null;
 
+  /**
+   * LLM: Creates a new TextLayerBuilder instance.
+   *
+   * Purpose: Initializes the text layer with necessary components and configuration.
+   *
+   * Caveats & Side Effects:
+   * - Creates a new div element for the text layer
+   * - Sets up tab index for keyboard navigation
+   * - Initializes accessibility and highlighting support
+   *
+   * Role in Scope: Sets up the foundation for text layer functionality.
+   */
   constructor({
     pdfPage,
     highlighter = null,
@@ -73,6 +94,18 @@ class TextLayerBuilder {
    * @param {PageViewport} viewport
    * @param {Object} [textContentParams]
    */
+  // * LLM: Renders the text layer with the given viewport.
+  // *
+  // * Purpose: Creates and positions text elements to match PDF content.
+  // *
+  // * Caveats & Side Effects:
+  // * - Streams text content from PDF
+  // * - Creates and positions text divs
+  // * - Updates text mapping for highlighting
+  // * - Enables accessibility features
+  // * - Attaches mouse event listeners
+  // *
+  // * Role in Scope: Main method for text layer rendering and setup.
   async render(viewport, textContentParams = null) {
     if (this.#renderingDone && this.#textLayer) {
       this.#textLayer.update({
@@ -84,6 +117,7 @@ class TextLayerBuilder {
     }
 
     this.cancel();
+    // LLM: Create new text layer with streamed text content
     this.#textLayer = new TextLayer({
       textContentSource: this.pdfPage.streamTextContent(
         textContentParams || {
@@ -95,6 +129,7 @@ class TextLayerBuilder {
       viewport,
     });
 
+    // LLM: Set up text mapping for highlighting and accessibility
     const { textDivs, textContentItemsStr } = this.#textLayer;
     this.highlighter?.setTextMapping(textDivs, textContentItemsStr);
     this.accessibilityManager?.setTextMapping(textDivs);
@@ -102,13 +137,13 @@ class TextLayerBuilder {
     await this.#textLayer.render();
     this.#renderingDone = true;
 
+    // LLM: Add end of content marker and set up interaction
     const endOfContent = document.createElement("div");
     endOfContent.className = "endOfContent";
     this.div.append(endOfContent);
 
     this.#bindMouse(endOfContent);
-    // Ensure that the textLayer is appended to the DOM *before* handling
-    // e.g. a pending search operation.
+    // LLM: Ensure text layer is in DOM before handling search operations
     this.#onAppend?.(this.div);
     this.highlighter?.enable();
     this.accessibilityManager?.enable();

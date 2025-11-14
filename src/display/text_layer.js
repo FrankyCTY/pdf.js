@@ -48,6 +48,21 @@ const MAX_TEXT_DIVS_TO_RENDER = 100000;
 const DEFAULT_FONT_SIZE = 30;
 const DEFAULT_FONT_ASCENT = 0.8;
 
+/**
+ * LLM: Core class for rendering text content from PDF as HTML elements.
+ *
+ * Purpose: Creates and positions HTML elements that match PDF text content,
+ * enabling text selection and accessibility features.
+ *
+ * Caveats & Side Effects:
+ * - Creates and manages DOM elements
+ * - Handles text style and positioning
+ * - Manages memory through cleanup
+ * - Has performance limits for large documents
+ *
+ * Role in Scope: Low-level implementation of text rendering,
+ * handling the conversion of PDF text to interactive HTML.
+ */
 class TextLayer {
   #capability = Promise.withResolvers();
 
@@ -96,7 +111,17 @@ class TextLayer {
   static #pendingTextLayers = new Set();
 
   /**
-   * @param {TextLayerParameters} options
+   * LLM: Creates a new TextLayer instance.
+   *
+   * Purpose: Initializes text layer with source content and viewport.
+   *
+   * Caveats & Side Effects:
+   * - Creates container for text elements
+   * - Sets up scaling and rotation
+   * - Initializes style caching
+   * - Manages cleanup through promise
+   *
+   * Role in Scope: Sets up the foundation for text rendering.
    */
   constructor({ textContentSource, container, viewport }) {
     if (textContentSource instanceof ReadableStream) {
@@ -116,6 +141,7 @@ class TextLayer {
     }
     this.#container = this.#rootContainer = container;
 
+    // LLM: Set up scaling and transformation for text positioning
     this.#scale = viewport.scale * (globalThis.devicePixelRatio || 1);
     this.#rotation = viewport.rotation;
     this.#layoutTextParams = {
@@ -132,7 +158,7 @@ class TextLayer {
 
     setLayerDimensions(container, viewport);
 
-    // Always clean-up the temporary canvas once rendering is no longer pending.
+    // LLM: Set up cleanup when rendering is complete
     this.#capability.promise
       .finally(() => {
         TextLayer.#pendingTextLayers.delete(this);

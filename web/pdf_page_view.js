@@ -911,6 +911,20 @@ class PDFPageView {
     }
   }
 
+  /**
+   * LLM: Main entry point for rendering a PDF page and its layers.
+   *
+   * Purpose: Coordinates the rendering of all page layers including canvas, text, annotations, and XFA.
+   *
+   * Caveats & Side Effects:
+   * - Must be in INITIAL state before calling
+   * - Creates and manages multiple DOM elements
+   * - Dispatches events for rendering progress
+   * - Handles cleanup of previous rendering state
+   *
+   * Role in Scope: Central orchestrator for page rendering, managing layer creation,
+   * rendering order, and event coordination.
+   */
   async draw() {
     if (this.renderingState !== RenderingStates.INITIAL) {
       console.error("Must be in new state before drawing");
@@ -927,10 +941,12 @@ class PDFPageView {
 
     // Wrap the canvas so that if it has a CSS transform for high DPI the
     // overflow will be hidden in Firefox.
+    // LLM: Create canvas wrapper to handle high DPI scaling and overflow
     const canvasWrapper = document.createElement("div");
     canvasWrapper.classList.add("canvasWrapper");
     this.#addLayer(canvasWrapper, "canvasWrapper");
 
+    // LLM: Initialize text layer if enabled and not a pure XFA document
     if (
       !this.textLayer &&
       this.#textLayerMode !== TextLayerMode.DISABLE &&
@@ -938,6 +954,7 @@ class PDFPageView {
     ) {
       this._accessibilityManager ||= new TextAccessibilityManager();
 
+      // LLM: Create text layer with accessibility and highlighting support
       this.textLayer = new TextLayerBuilder({
         pdfPage,
         highlighter: this._textHighlighter,
@@ -1098,11 +1115,13 @@ class PDFPageView {
         showCanvas?.(true);
         await this.#finishRenderTask(renderTask);
 
+        // LLM: Create and render struct tree layer for accessibility
         this.structTreeLayer ||= new StructTreeLayerBuilder(
           pdfPage,
           viewport.rawDims
         );
 
+        // LLM: Render text layer and dispatch textlayerrendered event
         this.#renderTextLayer();
 
         if (this.annotationLayer) {

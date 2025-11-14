@@ -13,6 +13,16 @@
  * limitations under the License.
  */
 
+/* LLM: Scale Constants
+   These constants define the default and boundary values for PDF document scaling.
+   - DEFAULT_SCALE_VALUE: The default scaling mode, set to "auto" which intelligently
+     scales based on document and viewport properties.
+   - Other scaling modes like "page-fit" are available but not set as default.
+   - The scaling system works with both numeric values (like 1.0 = 100%) and
+     string presets ("auto", "page-fit", "page-width") which trigger special scaling algorithms.
+
+   These constants are imported throughout the application to ensure consistent
+   scaling behavior across components. */
 const DEFAULT_SCALE_VALUE = "auto";
 const DEFAULT_SCALE = 1.0;
 const DEFAULT_SCALE_DELTA = 1.1;
