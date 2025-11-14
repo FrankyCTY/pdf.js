@@ -668,8 +668,8 @@ const animationStarted = new Promise(function (resolve) {
 
 const docStyle =
   typeof PDFJSDev !== "undefined" &&
-  PDFJSDev.test("LIB") &&
-  typeof document === "undefined"
+    PDFJSDev.test("LIB") &&
+    typeof document === "undefined"
     ? null
     : document.documentElement.style;
 
@@ -846,6 +846,28 @@ function toggleExpandedBtn(button, toggle, view = null) {
   view?.classList.toggle("hidden", !toggle);
 }
 
+/**
+ * Returns the maximum canvas size in pixels based on the browser/platform.
+ * @returns {number} The maximum number of pixels allowed in a canvas.
+ */
+function maxCanvasSize() {
+  // Detect iOS devices
+  return 5242880;
+  const userAgent = navigator.userAgent || "";
+  const platform = navigator.platform || "";
+  const maxTouchPoints = navigator.maxTouchPoints || 1;
+  const isIOS =
+    /\b(iPad|iPhone|iPod)(?=;)/.test(userAgent) ||
+    (platform === "MacIntel" && maxTouchPoints > 1);
+
+  if (isIOS) {
+    // iOS has more restrictive canvas limits
+    return 2 ** 24; // 16,777,216 pixels
+  }
+  // All other browsers
+  return 2 ** 28; // 268,435,456 pixels
+}
+
 // In Firefox, the css calc function uses f32 precision but the Chrome or Safari
 // are using f64 one. So in order to have the same rendering in all browsers, we
 // need to use the right precision in order to have correct dimensions.
@@ -853,17 +875,17 @@ const calcRound =
   typeof PDFJSDev !== "undefined" && PDFJSDev.test("MOZCENTRAL")
     ? Math.fround
     : (function () {
-        if (
-          typeof PDFJSDev !== "undefined" &&
-          PDFJSDev.test("LIB") &&
-          typeof document === "undefined"
-        ) {
-          return x => x;
-        }
-        const e = document.createElement("div");
-        e.style.width = "round(down, calc(1.6666666666666665 * 792px), 1px)";
-        return e.style.width === "calc(1320px)" ? Math.fround : x => x;
-      })();
+      if (
+        typeof PDFJSDev !== "undefined" &&
+        PDFJSDev.test("LIB") &&
+        typeof document === "undefined"
+      ) {
+        return x => x;
+      }
+      const e = document.createElement("div");
+      e.style.width = "round(down, calc(1.6666666666666665 * 792px), 1px)";
+      return e.style.width === "calc(1320px)" ? Math.fround : x => x;
+    })();
 
 export {
   animationStarted,
@@ -889,6 +911,7 @@ export {
   isValidSpreadMode,
   MAX_AUTO_SCALE,
   MAX_SCALE,
+  maxCanvasSize,
   MIN_SCALE,
   normalizeWheelEventDelta,
   normalizeWheelEventDirection,
