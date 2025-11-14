@@ -520,6 +520,16 @@ class PDFViewer {
    * @param val - The scale of the pages (in percent or predefined value).
    */
   set currentScaleValue(val) {
+    /* LLM: Scale Change Entry Point
+       This is a critical entry point for scaling operations initiated by the UI.
+       When a user selects "page-fit" from the dropdown, the app.js "scalechanged"
+       event handler calls this setter with val="page-fit".
+
+       This setter then delegates to #setScale, which calculates the appropriate
+       numeric scale factor based on the container and page dimensions.
+
+       This method represents the bridge between the UI's scale selection
+       and the actual scaling implementation. */
     if (!this.pdfDocument) {
       return;
     }
@@ -1275,6 +1285,18 @@ class PDFViewer {
     newValue,
     { noScroll = false, preset = false, drawingDelay = -1, origin = null }
   ) {
+    /* LLM: Scale Application and Event Dispatching
+       This method is called after a scale value (like that calculated for "page-fit")
+       has been determined. It's responsible for:
+
+       1. Storing the scale value (both as string representation and numeric value)
+       2. Applying the scale to the CSS properties of the viewer
+       3. Triggering a refresh of the PDF pages with the new scale
+       4. Handling scrolling to maintain the user's position in the document
+       5. Dispatching the "scalechanging" event to notify other components
+
+       For "page-fit", this method takes the calculated scale (minimum of width/height scales)
+       and applies it to all pages, ensuring the entire page fits in the viewport. */
     this._currentScaleValue = newValue.toString();
 
     if (this.#isSameScale(newScale)) {
@@ -1288,11 +1310,24 @@ class PDFViewer {
       return;
     }
 
+    /* LLM: CSS Variable Update
+       This sets a CSS variable that controls the rendering scale of the PDF.
+       The scale factor is multiplied by PDF_TO_CSS_UNITS (96/72 = 1.3333...)
+       which converts from PDF units (72 DPI) to CSS pixels (96 DPI).
+       This ensures consistent sizing across different displays. */
     this.viewer.style.setProperty(
       "--scale-factor",
       newScale * PixelsPerInch.PDF_TO_CSS_UNITS
     );
 
+    /* LLM: Delayed Rendering for Performance
+       For performance optimization, when scale changes, we can delay the full
+       rendering of pages. This allows for smoother zooming experience by:
+       1. Immediately applying scale change to layout
+       2. Delaying the full-quality rendering until zoom operations are complete
+
+       When drawingDelay is set, the viewer will show a lower quality version first,
+       then update to full quality after the delay period. */
     const postponeDrawing = drawingDelay >= 0 && drawingDelay < 1000;
     this.refresh(true, {
       scale: newScale,
@@ -1309,6 +1344,16 @@ class PDFViewer {
     const previousScale = this._currentScale;
     this._currentScale = newScale;
 
+    /* LLM: Scroll Position Adjustment
+       After changing scale, we need to maintain the user's position in the document.
+       This block handles preserving the visible portion of the document by:
+
+       1. If noScroll=true: Don't adjust scroll position (used for initial load)
+       2. If we have location data: Scroll to maintain the same document position
+       3. If origin is specified: Adjust scroll position relative to the transform origin
+
+       For "page-fit", this ensures that after scaling, the page remains properly
+       positioned in the viewport with the correct part visible to the user. */
     if (!noScroll) {
       let page = this._currentPageNumber,
         dest;
@@ -1331,9 +1376,17 @@ class PDFViewer {
         allowNegativeOffset: true,
       });
       if (Array.isArray(origin)) {
-        // If the origin of the scaling transform is specified, preserve its
-        // location on screen. If not specified, scaling will fix the top-left
-        // corner of the visible PDF area.
+        /* LLM: Zoom Relative to Cursor Position
+           When zooming with mouse wheel or pinch gesture, we want to zoom centered
+           on the cursor/pinch position. This calculation:
+
+           1. Computes the scale difference ratio between new and previous scale
+           2. Determines how much the document should shift to maintain the point
+              under the cursor at the same position
+           3. Adjusts the scroll position accordingly
+
+           This creates the natural zooming effect where the document expands/contracts
+           around the point where the user is interacting. */
         const scaleDiff = newScale / previousScale - 1;
         const [top, left] = this.containerTopLeft;
         this.container.scrollLeft += (origin[0] - left) * scaleDiff;
@@ -1341,12 +1394,24 @@ class PDFViewer {
       }
     }
 
+    /* LLM: Event Notification
+       This dispatches an event to notify all components that the scale has changed.
+       The toolbar listens for this event to update the UI (highlight the correct zoom option).
+       For preset values like "page-fit", it includes the presetValue so the UI can
+       show the appropriate named scale rather than the numeric value.
+
+       This is part of the viewer's event-driven architecture, allowing different
+       components to react to scale changes without direct coupling. */
     this.eventBus.dispatch("scalechanging", {
       source: this,
       scale: newScale,
       presetValue: preset ? newValue : undefined,
     });
 
+    /* LLM: Update Rendering Queue
+       If using the default rendering queue, trigger an update to prioritize
+       rendering visible pages at the new scale. This ensures that pages
+       visible in the viewport are rendered first for better user experience. */
     if (this.defaultRenderingQueue) {
       this.update();
     }
@@ -1363,6 +1428,13 @@ class PDFViewer {
   }
 
   #setScale(value, options) {
+    /* LLM: Core Scale Implementation
+       This method handles all scaling operations in the PDF viewer, including the "page-fit" preset.
+       It takes either a numeric scale value or a preset string value (like "page-fit") and calculates
+       the appropriate scale factor to apply to the PDF pages.
+
+       For preset values like "page-fit", it calculates the scale based on the container dimensions
+       and the current page dimensions, considering any padding requirements. */
     let scale = parseFloat(value);
 
     if (scale > 0) {
@@ -1411,6 +1483,15 @@ class PDFViewer {
           scale = pageHeightScale;
           break;
         case "page-fit":
+          /* LLM: Page-Fit Calculation
+             Here's where the "page-fit" scale is calculated. It uses the minimum of:
+             1. The width-based scale (container width / page width)
+             2. The height-based scale (container height / page height)
+
+             This ensures the entire page fits within both the width and height of the container,
+             meaning the user can see the complete page without scrolling in either direction.
+             Unlike "page-width" which optimizes for width only, "page-fit" ensures both dimensions
+             fit, potentially leaving empty space along one dimension. */
           scale = Math.min(pageWidthScale, pageHeightScale);
           break;
         case "auto":
@@ -1526,6 +1607,15 @@ class PDFViewer {
         break;
       case "Fit":
       case "FitB":
+        /* LLM: PDF Destination Handling for Fit/FitB
+           These cases handle PDF destination types that specify fitting the entire page
+           in the viewport. The PDF standard defines:
+           - "Fit": Fit the entire page within the window
+           - "FitB": Fit the page bounding box within the window
+
+           For both, we map to the "page-fit" scaling mode, which ensures the entire page
+           fits in both width and height. This provides a direct connection between PDF
+           destinations and the UI's "page-fit" option in the scale dropdown. */
         scale = "page-fit";
         break;
       case "FitH":

@@ -157,6 +157,14 @@ class Toolbar {
     this.#updateUIState(true);
   }
 
+  /* LLM: UI Update for Scale Changes
+     This method is called when the scale changes in the PDF viewer (including when "page-fit" is selected).
+     It updates the toolbar's internal state with the new scale values and refreshes the UI accordingly.
+     - pageScaleValue: The string representation of the scale (e.g., "page-fit", "1.5", etc.)
+     - pageScale: The actual numeric scale factor (calculated from the pageScaleValue)
+
+     This method doesn't perform the actual scaling - it only updates the UI to reflect the
+     scale change that has already been applied to the viewer. */
   setPageScale(pageScaleValue, pageScale) {
     this.pageScaleValue = (pageScaleValue || pageScale).toString();
     this.pageScale = pageScale;
@@ -217,6 +225,12 @@ class Toolbar {
       });
     });
 
+    /* LLM: Scale Selection Event Handling
+       This listener captures when the user selects a new zoom level from the scale dropdown.
+       It dispatches a "scalechanged" event with the selected value (e.g., "page-fit").
+       This event is then handled by app.js which updates the pdfViewer's currentScaleValue,
+       triggering the actual scaling logic in pdf_viewer.js. The "custom" value is handled
+       separately and doesn't trigger the event. */
     scaleSelect.addEventListener("change", function () {
       if (this.value === "custom") {
         return;

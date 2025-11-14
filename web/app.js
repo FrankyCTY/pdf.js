@@ -1919,6 +1919,12 @@ const PDFViewerApplication = {
     eventBus._on("zoomout", this.zoomOut.bind(this), opts);
     eventBus._on("zoomreset", this.zoomReset.bind(this), opts);
     eventBus._on("pagenumberchanged", onPageNumberChanged.bind(this), opts);
+
+    /* LLM: Scale Change Event Handler
+       This event is dispatched when the user selects a scale option from the dropdown (like "page-fit").
+       It directly sets the pdfViewer's currentScaleValue property, which triggers the actual scaling logic.
+       For "page-fit", this leads to calculating a scale that ensures the entire page fits within the viewport.
+       After setting the scale, this triggers a chain of events that updates the UI and renders the PDF at the new scale. */
     eventBus._on(
       "scalechanged",
       evt => (pdfViewer.currentScaleValue = evt.value),
@@ -2495,6 +2501,18 @@ function onUpdateFindControlState({
 }
 
 function onScaleChanging(evt) {
+  /* LLM: Scale Change Event Handler
+     This function is triggered after the PDF viewer has calculated a new scale
+     (like when "page-fit" is applied). It:
+     1. Updates the toolbar UI to reflect the new scale
+     2. Triggers a redraw of the PDF viewer with the new scale
+
+     This is part of the scale change flow where:
+     - User selects "page-fit" from dropdown
+     - scalechanged event updates pdfViewer.currentScaleValue
+     - PDF viewer calculates the actual scale factor
+     - viewer dispatches scalechanging event
+     - This handler updates the UI to match */
   this.toolbar?.setPageScale(evt.presetValue, evt.scale);
 
   this.pdfViewer.update();
