@@ -155,10 +155,12 @@ class PDFPageDetailView extends BasePDFPageView {
     // limit.
     const visiblePixels =
       visibleWidth * visibleHeight * OutputScale.pixelRatio ** 2;
+    // TODO: ---------> Apply maxCanvasPixels
     const maxDetailToVisibleLinearRatio = Math.sqrt(
       OutputScale.capPixels(maxCanvasPixels, capCanvasAreaFactor) /
-        visiblePixels
+      visiblePixels
     );
+    console.log("base_pdf_page_view: ", { maxDetailToVisibleLinearRatio, maxCanvasPixels, capCanvasAreaFactor });
     const maxOverflowScale = (maxDetailToVisibleLinearRatio - 1) / 2;
     let overflowScale = Math.min(1, maxOverflowScale);
     if (overflowScale < 0) {

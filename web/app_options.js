@@ -39,7 +39,8 @@ if (typeof PDFJSDev === "undefined" || PDFJSDev.test("GENERIC")) {
   // Support: Android, iOS
   (function () {
     if (isIOS || isAndroid) {
-      compatParams.set("maxCanvasPixels", 5242880);
+      compatParams.set("maxCanvasPixels", 27777216);
+      // compatParams.set("maxCanvasPixels", 5242880);
     }
   })();
 
@@ -99,6 +100,7 @@ const defaultOptions = {
         : null,
     kind: OptionKind.BROWSER,
   },
+  // TODO: Change this
   maxCanvasDim: {
     /** @type {number} */
     value: 32767,
@@ -429,9 +431,9 @@ const defaultOptions = {
     value:
       typeof PDFJSDev === "undefined"
         ? // NOTE: We cannot use the `updateUrlHash` function here, because of
-          // the default preferences generation (see `gulpfile.mjs`).
-          // However, the following line is *only* used in development mode.
-          document.URL.split("#", 1)[0]
+        // the default preferences generation (see `gulpfile.mjs`).
+        // However, the following line is *only* used in development mode.
+        document.URL.split("#", 1)[0]
         : "",
     kind: OptionKind.API,
   },
@@ -528,6 +530,7 @@ const defaultOptions = {
         : null,
     kind: OptionKind.WORKER,
   },
+  // TODO: Change to avoid worker cache in local?
   workerSrc: {
     /** @type {string} */
     value:
@@ -546,7 +549,7 @@ if (typeof PDFJSDev === "undefined" || !PDFJSDev.test("MOZCENTRAL")) {
     value:
       typeof PDFJSDev !== "undefined" && PDFJSDev.test("CHROME")
         ? ""
-        : "compressed.tracemonkey-pldi-09.pdf",
+        : "demo.pdf",
     kind: OptionKind.VIEWER,
   };
   defaultOptions.sandboxBundleSrc = {
@@ -652,7 +655,7 @@ class AppOptions {
         if (this._hasInvokedSet) {
           console.warn(
             "The Preferences may override manually set AppOptions; " +
-              'please use the "disablePreferences"-option to prevent that.'
+            'please use the "disablePreferences"-option to prevent that.'
           );
         }
         return false;

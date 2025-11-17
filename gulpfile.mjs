@@ -2211,7 +2211,7 @@ gulp.task(
       }
 
       const { WebServer } = await import("./test/webserver.mjs");
-      const server = new WebServer({ port });
+      const server = new WebServer({ host: "0.0.0.0", port });
       server.start();
     }
   )

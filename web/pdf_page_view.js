@@ -110,17 +110,17 @@ const DEFAULT_LAYER_PROPERTIES =
   typeof PDFJSDev === "undefined" || !PDFJSDev.test("COMPONENTS")
     ? null
     : {
-        annotationEditorUIManager: null,
-        annotationStorage: null,
-        downloadManager: null,
-        enableScripting: false,
-        fieldObjectsPromise: null,
-        findController: null,
-        hasJSActionsPromise: null,
-        get linkService() {
-          return new SimpleLinkService();
-        },
-      };
+      annotationEditorUIManager: null,
+      annotationStorage: null,
+      downloadManager: null,
+      enableScripting: false,
+      fieldObjectsPromise: null,
+      findController: null,
+      hasJSActionsPromise: null,
+      get linkService() {
+        return new SimpleLinkService();
+      },
+    };
 
 const LAYERS_ORDER = new Map([
   ["canvasWrapper", 0],
@@ -134,6 +134,8 @@ const LAYERS_ORDER = new Map([
  * @implements {IRenderableView}
  */
 class PDFPageView extends BasePDFPageView {
+  #canvasSizeDebug = null;
+
   #annotationMode = AnnotationMode.ENABLE_FORMS;
 
   #canvasWrapper = null;
@@ -195,9 +197,12 @@ class PDFPageView extends BasePDFPageView {
       options.annotationMode ?? AnnotationMode.ENABLE_FORMS;
     this.imageResourcesPath = options.imageResourcesPath || "";
     this.enableDetailCanvas = options.enableDetailCanvas ?? true;
+
+    console.log("---------> pdf_page_view.js: maxCanvasPixels - ", { optionsMaxCanvasPixels: options.maxCanvasPixels, appOptPixels: AppOptions.get("maxCanvasPixels") })
     this.maxCanvasPixels =
       options.maxCanvasPixels ?? AppOptions.get("maxCanvasPixels");
     this.maxCanvasDim = options.maxCanvasDim || AppOptions.get("maxCanvasDim");
+    console.log("---------> pdf_page_view.js: maxCanvasDim - ", { optionsMaxCanvasDim: options.maxCanvasDim, appOptDim: AppOptions.get("maxCanvasDim") })
     this.capCanvasAreaFactor =
       options.capCanvasAreaFactor ?? AppOptions.get("capCanvasAreaFactor");
     this.#enableAutoLinking = options.enableAutoLinking !== false;
@@ -647,6 +652,7 @@ class PDFPageView extends BasePDFPageView {
         this.maxCanvasPixels > 0 &&
         visibleArea
       ) {
+        console.log("updateVisibleArea: create PDFPageDetailView")
         this.detailView ??= new PDFPageDetailView({
           pageView: this,
           enableOptimizedPartialRendering: this.enableOptimizedPartialRendering,
@@ -719,6 +725,7 @@ class PDFPageView extends BasePDFPageView {
     if (this.canvas) {
       const onlyCssZoom =
         this.#hasRestrictedScaling && this.#needsRestrictedScaling;
+      console.log("pdf_page_view.js: update() ", { onlyCssZoom, hasRestrictedScaling: this.#hasRestrictedScaling, needsRestrictedScaling: this.#needsRestrictedScaling })
       const postponeDrawing = drawingDelay >= 0 && drawingDelay < 1000;
 
       if (postponeDrawing || onlyCssZoom) {
@@ -782,6 +789,30 @@ class PDFPageView extends BasePDFPageView {
   #computeScale() {
     const { width, height } = this.viewport;
     const outputScale = (this.outputScale = new OutputScale());
+    const initialScale = { sx: outputScale.sx, sy: outputScale.sy };
+    const debugInfo = {
+      pageId: this.id,
+      viewportWidth: width,
+      viewportHeight: height,
+      pageScale: this.scale,
+      pixelRatio: OutputScale.pixelRatio,
+      maxCanvasPixels: this.maxCanvasPixels,
+      maxCanvasDim: this.maxCanvasDim,
+      capCanvasAreaFactor: this.capCanvasAreaFactor,
+      enableDetailCanvas: this.enableDetailCanvas,
+      enableOptimizedPartialRendering: this.enableOptimizedPartialRendering,
+      initialScale,
+      initialPixels: {
+        width: calcRound(width * initialScale.sx),
+        height: calcRound(height * initialScale.sy),
+      },
+    };
+    if (this.capCanvasAreaFactor >= 0 || this.maxCanvasPixels >= 0) {
+      debugInfo.cappedMaxCanvasPixels = OutputScale.capPixels(
+        this.maxCanvasPixels,
+        this.capCanvasAreaFactor
+      );
+    }
 
     if (
       (typeof PDFJSDev === "undefined" || PDFJSDev.test("GENERIC")) &&
@@ -793,6 +824,7 @@ class PDFPageView extends BasePDFPageView {
       outputScale.sx *= invScale;
       outputScale.sy *= invScale;
       this.#needsRestrictedScaling = true;
+      debugInfo.restriction = "css-only";
     } else {
       this.#needsRestrictedScaling = outputScale.limitCanvas(
         width,
@@ -808,10 +840,19 @@ class PDFPageView extends BasePDFPageView {
         // higher since less data will be rendered and it's more acceptable to
         // have a lower quality (the canvas is exposed less time to the user).
         const factor = this.enableOptimizedPartialRendering ? 4 : 2;
+        debugInfo.detailCanvasDownscale = factor;
         outputScale.sx /= factor;
         outputScale.sy /= factor;
       }
     }
+    debugInfo.needsRestrictedScaling = this.#needsRestrictedScaling;
+    debugInfo.finalScale = { sx: outputScale.sx, sy: outputScale.sy };
+    debugInfo.finalPixels = {
+      width: calcRound(width * outputScale.sx),
+      height: calcRound(height * outputScale.sy),
+    };
+    this.#canvasSizeDebug = debugInfo;
+    console.log(`[PDFPageView] (#${this.id}) computeScale`, debugInfo);
   }
 
   /**
@@ -1043,18 +1084,43 @@ class PDFPageView extends BasePDFPageView {
     const sfx = approximateFraction(outputScale.sx);
     const sfy = approximateFraction(outputScale.sy);
 
+    const requestedDeviceWidth = calcRound(width * outputScale.sx);
+    const requestedDeviceHeight = calcRound(height * outputScale.sy);
     const canvasWidth = (canvas.width = floorToDivide(
-      calcRound(width * outputScale.sx),
+      requestedDeviceWidth,
       sfx[0]
     ));
     const canvasHeight = (canvas.height = floorToDivide(
-      calcRound(height * outputScale.sy),
+      requestedDeviceHeight,
       sfy[0]
     ));
     const pageWidth = floorToDivide(calcRound(width), sfx[1]);
     const pageHeight = floorToDivide(calcRound(height), sfy[1]);
     outputScale.sx = canvasWidth / pageWidth;
     outputScale.sy = canvasHeight / pageHeight;
+
+    if (this.#canvasSizeDebug) {
+      console.log(`[PDFPageView] (#${this.id}) canvas sizing`, {
+        cssPixels: { width, height },
+        requestedDevicePixels: {
+          width: requestedDeviceWidth,
+          height: requestedDeviceHeight,
+        },
+        canvasPixels: { width: canvasWidth, height: canvasHeight },
+        pagePixels: { width: pageWidth, height: pageHeight },
+        rounding: {
+          numeratorX: sfx[0],
+          numeratorY: sfy[0],
+          denominatorX: sfx[1],
+          denominatorY: sfy[1],
+        },
+        restrictedScaling: {
+          needs: this.#needsRestrictedScaling,
+          applied: this.#hasRestrictedScaling,
+        },
+        scaleComputation: this.#canvasSizeDebug,
+      });
+    }
 
     if (this.#scaleRoundX !== sfx[1]) {
       div.style.setProperty("--scale-round-x", `${sfx[1]}px`);

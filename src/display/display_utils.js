@@ -514,17 +514,17 @@ class PDFDateString {
     // Lazily initialize the regular expression.
     this.#regex ||= new RegExp(
       "^D:" + // Prefix (required)
-        "(\\d{4})" + // Year (required)
-        "(\\d{2})?" + // Month (optional)
-        "(\\d{2})?" + // Day (optional)
-        "(\\d{2})?" + // Hour (optional)
-        "(\\d{2})?" + // Minute (optional)
-        "(\\d{2})?" + // Second (optional)
-        "([Z|+|-])?" + // Universal time relation (optional)
-        "(\\d{2})?" + // Offset hour (optional)
-        "'?" + // Splitting apostrophe (optional)
-        "(\\d{2})?" + // Offset minute (optional)
-        "'?" // Trailing apostrophe (optional)
+      "(\\d{4})" + // Year (required)
+      "(\\d{2})?" + // Month (optional)
+      "(\\d{2})?" + // Day (optional)
+      "(\\d{2})?" + // Hour (optional)
+      "(\\d{2})?" + // Minute (optional)
+      "(\\d{2})?" + // Second (optional)
+      "([Z|+|-])?" + // Universal time relation (optional)
+      "(\\d{2})?" + // Offset hour (optional)
+      "'?" + // Splitting apostrophe (optional)
+      "(\\d{2})?" + // Offset minute (optional)
+      "'?" // Trailing apostrophe (optional)
     );
 
     // Optional fields that don't satisfy the requirements from the regular
@@ -659,8 +659,8 @@ function setLayerDimensions(
     const w = `var(--total-scale-factor) * ${pageWidth}px`,
       h = `var(--total-scale-factor) * ${pageHeight}px`;
     const widthStr = useRound
-        ? `round(down, ${w}, var(--scale-round-x))`
-        : `calc(${w})`,
+      ? `round(down, ${w}, var(--scale-round-x))`
+      : `calc(${w})`,
       heightStr = useRound
         ? `round(down, ${h}, var(--scale-round-y))`
         : `calc(${h})`;
@@ -730,6 +730,7 @@ class OutputScale {
       maxHeightScale = maxDim / height;
     }
     const maxScale = Math.min(maxAreaScale, maxWidthScale, maxHeightScale);
+    console.log("display_utils.js limitCanvas(): ", { maxPixels, maxDim, maxScale })
 
     if (this.sx > maxScale || this.sy > maxScale) {
       this.sx = maxScale;
@@ -749,11 +750,13 @@ class OutputScale {
         (typeof PDFJSDev !== "undefined" && PDFJSDev.test("TESTING")
           ? window.innerWidth * window.innerHeight
           : window.screen.availWidth * window.screen.availHeight) *
-          this.pixelRatio ** 2 *
-          (1 + capAreaFactor / 100)
+        this.pixelRatio ** 2 *
+        (1 + capAreaFactor / 100)
       );
-      return maxPixels > 0 ? Math.min(maxPixels, winPixels) : winPixels;
+      const result = maxPixels > 0 ? Math.min(maxPixels, winPixels) : winPixels;
+      console.log("display_utils.js capPixels():  capAreaFactor > 0", { capPixelsResult: result })
     }
+    console.log("display_utils.js capPixels():  capAreaFactor <= 0", { capPixelsResult: maxPixels })
     return maxPixels;
   }
 }
@@ -1002,7 +1005,7 @@ function makePathFromDrawOPS(data) {
   if (!data) {
     return path;
   }
-  for (let i = 0, ii = data.length; i < ii; ) {
+  for (let i = 0, ii = data.length; i < ii;) {
     switch (data[i++]) {
       case DrawOPS.moveTo:
         path.moveTo(data[i++], data[i++]);

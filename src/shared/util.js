@@ -25,6 +25,45 @@ const isNodeJS =
   !process.versions.nw &&
   !(process.versions.electron && process.type && process.type !== "browser");
 
+if (typeof Promise.withResolvers !== "function") {
+  Promise.withResolvers = function promiseWithResolvers() {
+    let resolve, reject;
+    const promise = new Promise((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  };
+}
+
+if (typeof URL !== "undefined" && typeof URL.parse !== "function") {
+  URL.parse = function urlParse(url, base) {
+    try {
+      return base !== undefined ? new URL(url, base) : new URL(url);
+    } catch {
+      return null;
+    }
+  };
+}
+
+if (
+  typeof ArrayBuffer !== "undefined" &&
+  typeof ArrayBuffer.prototype.transferToFixedLength !== "function"
+) {
+  ArrayBuffer.prototype.transferToFixedLength = function transferToFixedLength(
+    newLength
+  ) {
+    const requestedLength =
+      typeof newLength === "number" && isFinite(newLength) && newLength >= 0
+        ? newLength
+        : this.byteLength;
+    const buffer = new ArrayBuffer(requestedLength);
+    const source = new Uint8Array(this, 0, Math.min(this.byteLength, requestedLength));
+    new Uint8Array(buffer).set(source);
+    return buffer;
+  };
+}
+
 const FONT_IDENTITY_MATRIX = [0.001, 0, 0, 0.001, 0, 0];
 
 // Represent the percentage of the height of a single-line field over
@@ -1283,11 +1322,7 @@ if (typeof Math.sumPrecise !== "function") {
   };
 }
 
-if (
-  typeof PDFJSDev !== "undefined" &&
-  !PDFJSDev.test("SKIP_BABEL") &&
-  typeof AbortSignal.any !== "function"
-) {
+if (typeof AbortSignal !== "undefined" && typeof AbortSignal.any !== "function") {
   AbortSignal.any = function (iterable) {
     const ac = new AbortController();
     const { signal } = ac;
