@@ -274,6 +274,7 @@ function drawImageAtIntegerCoords(
     // For example if a == 1 && d == -1, it means that the image itself is
     // mirrored w.r.t. the x-axis.
     ctx.setTransform(Math.sign(a), 0, 0, Math.sign(d), rTlX, rTlY);
+    console.log("drawImageAtIntegerCoords: ", { srcImg, srcX, srcY, srcW, srcH, dX: 0, dY: 0, rWidth, rHeight, test: true });
     ctx.drawImage(srcImg, srcX, srcY, srcW, srcH, 0, 0, rWidth, rHeight);
     ctx.setTransform(a, b, c, d, tx, ty);
 
@@ -525,7 +526,7 @@ function putBinaryImageData(ctx, imgData) {
       }
 
       destPos = 0;
-      for (j = elemsInThisChunk; j--; ) {
+      for (j = elemsInThisChunk; j--;) {
         dest[destPos++] = src[srcPos++];
         dest[destPos++] = src[srcPos++];
         dest[destPos++] = src[srcPos++];
@@ -1000,11 +1001,11 @@ class CanvasGraphics {
       if (cachedImage && !isPatternFill) {
         const offsetX = Math.round(
           Math.min(currentTransform[0], currentTransform[2]) +
-            currentTransform[4]
+          currentTransform[4]
         );
         const offsetY = Math.round(
           Math.min(currentTransform[1], currentTransform[3]) +
-            currentTransform[5]
+          currentTransform[5]
         );
 
         this.dependencyTracker?.recordDependencies(
@@ -2364,10 +2365,10 @@ class CanvasGraphics {
             undefined,
             this.dependencyTracker
               ? new CanvasNestedDependencyTracker(
-                  this.dependencyTracker,
-                  renderingOpIdx,
+                this.dependencyTracker,
+                renderingOpIdx,
                   /* ignoreBBoxes */ true
-                )
+              )
               : null
           ),
       };
@@ -2910,12 +2911,12 @@ class CanvasGraphics {
 
       maskCtx.fillStyle = isPatternFill
         ? fillColor.getPattern(
-            maskCtx,
-            this,
-            getCurrentTransformInverse(ctx),
-            PathType.FILL,
-            opIdx
-          )
+          maskCtx,
+          this,
+          getCurrentTransformInverse(ctx),
+          PathType.FILL,
+          opIdx
+        )
         : fillColor;
       maskCtx.fillRect(0, 0, width, height);
 

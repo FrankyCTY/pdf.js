@@ -163,17 +163,17 @@ const PDFViewerApplication = {
       // Provides some basic debug information
       console.log(
         "PDF " +
-          pdfDocument.fingerprints[0] +
-          " [" +
-          info.PDFFormatVersion +
-          " " +
-          (info.Producer || "-").trim() +
-          " / " +
-          (info.Creator || "-").trim() +
-          "]" +
-          " (PDF.js: " +
-          (pdfjsLib.version || "-") +
-          ")"
+        pdfDocument.fingerprints[0] +
+        " [" +
+        info.PDFFormatVersion +
+        " " +
+        (info.Producer || "-").trim() +
+        " / " +
+        (info.Creator || "-").trim() +
+        "]" +
+        " (PDF.js: " +
+        (pdfjsLib.version || "-") +
+        ")"
       );
 
       let pdfTitle;
@@ -280,7 +280,9 @@ const PDFViewerApplication = {
       eventBus,
       linkService,
       l10n: this.l10n,
-      maxCanvasPixels: MAX_CANVAS_PIXELS,
+      // TODO: Change this.
+      // maxCanvasPixels: MAX_CANVAS_PIXELS,
+      maxCanvasPixels: 20000000,
       textLayerMode: TEXT_LAYER_MODE,
     });
     this.pdfViewer = pdfViewer;
